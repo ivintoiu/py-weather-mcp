@@ -1,6 +1,7 @@
 # Weather MCP Server
 
 A Model Context Protocol (MCP) server that provides weather information using OpenWeatherMap API, integrated with LangGraph and Google's Gemini AI.
+NOTE: Based on educative.io "Mastering MCP: Building Advanced Agentic Applications
 
 ## Features
 
