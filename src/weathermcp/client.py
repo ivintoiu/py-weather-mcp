@@ -80,39 +80,33 @@ async def create_graph(session):
     return graph.compile(checkpointer=MemorySaver())
 
 
-async def list_prompts(session):
+def list_prompts(prompts):
     """
-    Fetches the list of available prompts from the connected server
-    and prints them in a user-friendly format.
+    Prints the cached list of available prompts in a user-friendly format.
     """
-    try:
-        prompt_response = await session.list_prompts()
+    if not prompts:
+        print("\nNo prompts were found on the server.")
+        return
 
-        if not prompt_response or not prompt_response.prompts:
-            print("\nNo prompts were found on the server.")
-            return
+    print("\nAvailable Prompts and Their Arguments:")
+    print("---------------------------------------")
+    for p in prompts:
+        print(f"Prompt: {p.name}")
+        if p.arguments:
+            arg_list = [f"<{arg.name}>" for arg in p.arguments]
+            print(f"  Arguments: {' '.join(arg_list)}")
+        else:
+            print("  Arguments: None")
 
-        print("\nAvailable Prompts and Their Arguments:")
-        print("---------------------------------------")
-        for p in prompt_response.prompts:
-            print(f"Prompt: {p.name}")
-            if p.arguments:
-                arg_list = [f"<{arg.name}>" for arg in p.arguments]
-                print(f"  Arguments: {' '.join(arg_list)}")
-            else:
-                print("  Arguments: None")
-
-        print("\nUsage: /prompt <prompt_name> \"arg1\" \"arg2\" ...")
-        print("---------------------------------------")
-
-    except Exception as e:
-        print(f"Error fetching prompts: {e}")
+    print("\nUsage: /prompt <prompt_name> \"arg1\" \"arg2\" ...")
+    print("---------------------------------------")
 
 
-async def handle_prompt(session, command: str) -> str | None:
+async def handle_prompt(session, command: str, prompts) -> str | None:
     """
     Parses a user command to invoke a specific prompt from the server,
-    then returns the generated prompt text.
+    then returns the generated prompt text. Validates against cached prompt
+    definitions to avoid redundant server calls.
     """
     try:
         parts = shlex.split(command.strip())
@@ -123,15 +117,13 @@ async def handle_prompt(session, command: str) -> str | None:
         prompt_name = parts[1]
         user_args = parts[2:]
 
-        # Get available prompts from the server to validate against
-        prompt_def_response = await session.list_prompts()
-        if not prompt_def_response or not prompt_def_response.prompts:
-            print("\nError: Could not retrieve any prompts from the server.")
+        if not prompts:
+            print("\nError: No prompts available on the server.")
             return None
 
         # Find the specific prompt definition the user is asking for
         prompt_def = next(
-            (p for p in prompt_def_response.prompts if p.name == prompt_name), None)
+            (p for p in prompts if p.name == prompt_name), None)
 
         if not prompt_def:
             print(f"\nError: Prompt '{prompt_name}' not found on the server.")
@@ -177,6 +169,10 @@ async def _main():
 
             agent = await create_graph(session)
 
+            # Cache prompt definitions to avoid redundant server calls
+            prompt_response = await session.list_prompts()
+            prompts = prompt_response.prompts if prompt_response else []
+
             logger.info("Weather MCP agent is ready.")
             print("\nWeather MCP agent is ready. Type 'exit', 'quit', or 'q' to quit.")
             print("Type a question, or use one of the following commands:")
@@ -201,12 +197,12 @@ async def _main():
 
                     # --- Command Handling Logic ---
                     if user_input.lower() == "/prompts":
-                        await list_prompts(session)
+                        list_prompts(prompts)
                         continue  # Command is done, loop back for next input
 
                     elif user_input.startswith("/prompt"):
                         # The handle_prompt function now returns the prompt text or None
-                        prompt_text = await handle_prompt(session, user_input)
+                        prompt_text = await handle_prompt(session, user_input, prompts)
                         if prompt_text:
                             message_to_agent = prompt_text
                         else:
