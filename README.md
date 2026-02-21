@@ -1,6 +1,7 @@
 # Weather MCP Server
 
 A Model Context Protocol (MCP) server that provides weather information using OpenWeatherMap API, integrated with LangGraph and Google's Gemini AI.
+NOTE: Based on educative.io "Mastering MCP: Building Advanced Agentic Applications
 
 ## Features
 
@@ -8,6 +9,7 @@ A Model Context Protocol (MCP) server that provides weather information using Op
 - Conversational AI interface powered by Google's Gemini 2.5 Flash
 - MCP server/client architecture for extensibility
 - Real-time weather data including temperature, humidity, and wind speed
+- Compare weather between two cities using MCP prompt templates
 
 ## Prerequisites
 
@@ -19,7 +21,7 @@ A Model Context Protocol (MCP) server that provides weather information using Op
 
 1. **Clone the repository:**
    ```bash
-   git clone <your-repo-url>
+   git clone https://github.com/ivintoiu/py-weather-mcp.git
    cd py-weather-mcp
    ```
 
@@ -80,7 +82,10 @@ Once the client is running, ask natural language questions about the weather:
 - "Tell me the temperature in New York"
 - "Is it raining in Paris?"
 
-**To exit:** Type `exit`, `quit`, or `q`
+**Commands:**
+- `/prompts` — List all available prompts and their arguments
+- `/prompt <name> "arg1" "arg2"` — Run a specific prompt (e.g., `/prompt compare_weather_prompt "London" "Paris"`)
+- `exit` / `quit` / `q` — Exit the client
 
 ### Server Details
 
@@ -92,9 +97,9 @@ The server runs on stdio transport and can be integrated with other MCP clients.
   py-weather-mcp/
   ├── src/
   │   └── weathermcp/
-  │       ├── init.py    # Package initialization
-  │       ├── client.py      # LangGraph client with Gemini AI integration
-  │       └── server.py      # MCP server with weather tool
+  │       ├── __init__.py    # Package initialization
+  │       ├── client.py       # LangGraph client with Gemini AI integration
+  │       └── server.py       # MCP server with weather tools and prompts
   ├── pyproject.toml         # Project dependencies and configuration
   ├── .env                   # Environment variables (not in version control)
   ├── .env.example          # Example environment file template
@@ -110,6 +115,7 @@ The server runs on stdio transport and can be integrated with other MCP clients.
    - Uses LangGraph to create a conversational agent
    - Integrates with Google's Gemini AI to understand natural language queries
    - Automatically calls the weather tool when needed
+3. **MCP Prompts**: The server provides reusable prompt templates (e.g., `compare_weather_prompt`) that instruct the AI to perform structured tasks like comparing weather between two cities
 
 ## API Response Format
 
@@ -119,10 +125,10 @@ The weather tool returns data in the following format:
 {
   "location": "London",
   "weather": "clear sky",
-  "temperature_celsius": "15�C",
-  "feels_like_celsius": "14�C",
-  "humidity": "72%",
-  "wind_speed_mps": "3.5 m/s"
+  "temperature_celsius": 15,
+  "feels_like_celsius": 14,
+  "humidity": 72,
+  "wind_speed_mps": 3.5
 }
 ```
 
@@ -137,7 +143,7 @@ The application handles various error scenarios:
 
 ## Security Notes
 
-� **Important:** Never commit your `.env` file to version control. The `.gitignore` file is configured to exclude it.
+**Important:** Never commit your `.env` file to version control. The `.gitignore` file is configured to exclude it.
 
 If you accidentally committed your API keys:
 1. Rotate (regenerate) both API keys immediately:
@@ -162,7 +168,7 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 
-[Add your license here]
+This project is licensed under the MIT License.
 
 ## Acknowledgments
 

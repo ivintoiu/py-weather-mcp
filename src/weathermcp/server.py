@@ -1,11 +1,16 @@
+import logging
 import os
 import requests
 from mcp.server.fastmcp import FastMCP
 from dotenv import load_dotenv
 
+logger = logging.getLogger(__name__)
+
 # Load env variables from .env file
 load_dotenv()
 OPENWEATHERMAP_API_KEY = os.getenv("OPENWEATHERMAP_API_KEY")
+if not OPENWEATHERMAP_API_KEY:
+    logger.warning("OPENWEATHERMAP_API_KEY is not set")
 
 # Initialize the FastMCP server
 mcp = FastMCP("WeatherAssistant")
@@ -19,12 +24,14 @@ def get_weather(location: str) -> dict:
         location: The city name and optional country code (e.g., "London,uk").
 
     Returns:
-        A dictionary containing weather information or an error message.
+        A dictionary with weather data: location, description,
+        temperature (°C), feels_like (°C), humidity (%), and wind_speed (m/s)
+        as numeric values, or an error message.
     """
     if not OPENWEATHERMAP_API_KEY:
         return {"error": "OpenWeatherMap API key is not configured on the server."}
 
-    base_url = "http://api.openweathermap.org/data/2.5/weather"
+    base_url = "https://api.openweathermap.org/data/2.5/weather"
     params = {
         "q": location,
         "appid": OPENWEATHERMAP_API_KEY,
@@ -47,10 +54,10 @@ def get_weather(location: str) -> dict:
         return {
             "location": data["name"],
             "weather": weather_description,
-            "temperature_celsius": f"{temperature}°C",
-            "feels_like_celsius": f"{feels_like}°C",
-            "humidity": f"{humidity}%",
-            "wind_speed_mps": f"{wind_speed} m/s"
+            "temperature_celsius": temperature,
+            "feels_like_celsius": feels_like,
+            "humidity": humidity,
+            "wind_speed_mps": wind_speed
         }
 
     except requests.exceptions.HTTPError as http_err:
@@ -64,10 +71,43 @@ def get_weather(location: str) -> dict:
             return {"error": f"An HTTP error occurred: {http_err}"}
     except requests.exceptions.RequestException as req_err:
         return {"error": f"A network error occurred: {req_err}"}
-    except KeyError:
-        return {"error": "Received unexpected data format from the weather API."}
+    except KeyError as e:
+        logger.warning("Missing expected field in API response: %s", e)
+        return {"error": f"Received unexpected data format from the weather API (missing: {e})."}
     except Exception as e:
+        logger.exception("Unexpected error in get_weather")
         return {"error": f"An unexpected error occurred: {e}"}
+
+@mcp.prompt()
+def compare_weather_prompt(location_a: str, location_b: str) -> str:
+    """
+    Generates a clear, comparative summary of the weather between two specified locations.
+    This is the best choice when a user asks to compare, contrast, or see the difference in weather between two places.
+    
+    Args:
+        location_a: The first city for comparison (e.g., "London").
+        location_b: The second city for comparison (e.g., "Paris").
+    """
+
+    return (
+        f"You are acting as a helpful weather analyst. Your goal is to provide "
+        f"a clear and easy-to-read comparison of the weather in two different "
+        f"locations for a user.\n\n"
+        f"The user wants to compare the weather between \"{location_a}\" and "
+        f"\"{location_b}\".\n\n"
+        f"To accomplish this, follow these steps:\n"
+        f"1. First, gather the necessary weather data for both \"{location_a}\" "
+        f"and \"{location_b}\".\n"
+        f"2. Once you have the weather data for both locations, DO NOT simply "
+        f"list the raw results.\n"
+        f"3. Instead, synthesize the information into a concise summary. Your "
+        f"final response should highlight the key differences, focusing on "
+        f"temperature, the general conditions (e.g., 'sunny' vs 'rainy'), and "
+        f"wind speed.\n"
+        f"4. Present the comparison in a structured format, like a markdown "
+        f"table or a clear bulleted list, to make it easy for the user to "
+        f"understand at a glance."
+    )
 
 
 def main():
