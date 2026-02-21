@@ -71,8 +71,9 @@ def get_weather(location: str) -> dict:
             return {"error": f"An HTTP error occurred: {http_err}"}
     except requests.exceptions.RequestException as req_err:
         return {"error": f"A network error occurred: {req_err}"}
-    except KeyError:
-        return {"error": "Received unexpected data format from the weather API."}
+    except KeyError as e:
+        logger.warning("Missing expected field in API response: %s", e)
+        return {"error": f"Received unexpected data format from the weather API (missing: {e})."}
     except Exception as e:
         logger.exception("Unexpected error in get_weather")
         return {"error": f"An unexpected error occurred: {e}"}
