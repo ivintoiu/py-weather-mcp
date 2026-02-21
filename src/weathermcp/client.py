@@ -155,6 +155,9 @@ async def handle_prompt(session, command: str) -> str | None:
         prompt_response = await session.get_prompt(prompt_name, arg_dict)
 
         # Extract the text content from the response
+        if not prompt_response.messages:
+            print("\nError: Server returned an empty prompt response.")
+            return None
         prompt_text = prompt_response.messages[0].content.text
 
         print("\n--- Prompt loaded successfully. Preparing to execute... ---")
