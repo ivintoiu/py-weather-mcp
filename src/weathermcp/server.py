@@ -3,6 +3,7 @@ import os
 import requests
 from mcp.server.fastmcp import FastMCP
 from dotenv import load_dotenv
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ def get_weather(location: str) -> dict:
     if not OPENWEATHERMAP_API_KEY:
         return {"error": "OpenWeatherMap API key is not configured on the server."}
 
-    base_url = "https://api.openweathermap.org/data/2.5/weather"
+    base_url = "http://api.openweathermap.org/data/2.5/weather"
     params = {
         "q": location,
         "appid": OPENWEATHERMAP_API_KEY,
@@ -109,6 +110,21 @@ def compare_weather_prompt(location_a: str, location_b: str) -> str:
         f"understand at a glance."
     )
 
+@mcp.resource("file://delivery_log")
+def delivery_log_resource() -> list[str]:
+    """
+    Reads a delivery log file and returns its contents as a list of lines.
+    Each line contains an order number and a delivery location.
+    """
+
+    try:
+        log_file = Path("delivery_log.txt")
+        if not log_file.exists():
+            return ["Error: The delivery_log.txt file was not found on the server."]
+
+        return log_file.read_text(encoding="utf-8").strip().splitlines()
+    except Exception as e:
+        return [f"An unexpected error occured while reading the delivery log: {str(e)}"]
 
 def main():
     """Entry point for the weather MCP server."""
